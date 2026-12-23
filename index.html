@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zip Game — Auto Level Edition</title>
+  <style>
+    :root {
+      --bg-grad: linear-gradient(145deg, #fff7ed 0%, #fef3c7 38%, #e0f2fe 75%, #fce7f3 100%);
+      --card: rgba(255, 255, 255, 0.94);
+      --surface: #fff9f2;
+      --text: #1f2937;
+      --muted: #64748b;
+      --border: #fde6c8;
+      --border-strong: #f6cfa0;
+      --accent: #ff5c77;
+      --accent-2: #ff9f1c;
+      --accent-dark: #e64561;
+      --accent-soft: #fff0f3;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --success-border: #6ee7b7;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #fcd34d;
+      --tier-color: #10b981;
+      --tier-soft: #d1fae5;
+      --shadow: 0 22px 48px -18px rgba(255, 92, 119, 0.24);
+    }
+
+    body.dark {
+      --bg-grad: linear-gradient(145deg, #1b1433 0%, #241942 45%, #162447 100%);
+      --card: rgba(34, 24, 62, 0.94);
+      --surface: #2d2052;
+      --text: #fff7ed;
+      --muted: #c4b5fd;
+      --border: #433170;
+      --border-strong: #5b4399;
+      --accent: #ff6b81;
+      --accent-2: #fbbf24;
+      --accent-dark: #ff4765;
+      --accent-soft: rgba(255, 107, 129, 0.2);
+      --success: #34d399;
+      --success-bg: rgba(16, 185, 129, 0.18);
+      --success-border: rgba(52, 211, 153, 0.48);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.16);
+      --amber-border: rgba(251, 191, 36, 0.42);
+      --shadow: 0 24px 54px -16px rgba(0, 0, 0, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg-grad);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 14px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .app {
+      position: relative;
+      width: 100%;
+      max-width: 470px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 28px;
+      padding: 20px 18px 22px;
+      box-shadow: var(--shadow);
+      transition: background 0.25s ease, border-color 0.25s ease;
+      z-index: 1;
+    }
+
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      background: linear-gradient(90deg, #ff5c77, #ff9f1c, #0ea5e9);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .streak-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--amber-bg);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .tier-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .tier-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .level-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+    }
+
+    .tier-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ffffff;
+      background: var(--tier-color);
+      box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.28);
+    }
+
+    .tier-track {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .tier-step {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tier-step.completed {
+      background: var(--tier-color);
+    }
+
+    .tier-step.current {
+      background: linear-gradient(90deg, var(--tier-color) 0%, var(--accent-2) 100%);
+    }
+
+    .tier-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.73rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .subtitle {
+      margin: 0 0 11px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.42;
+      text-align: center;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 9px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .board-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 20px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 2.5px solid var(--border-strong);
+      touch-action: none;
+      user-select: none;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .status {
+      margin-top: 12px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .status.win {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: var(--success-border);
+    }
+
+    .status.warn {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 9px;
+      margin-top: 11px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 45;
+    }
+
+    .modal-backdrop.visible {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--card);
+      border: 2px solid var(--border-strong);
+      border-radius: 26px;
+      padding: 24px 20px 20px;
+      text-align: center;
+      box-shadow: 0 28px 60px -18px rgba(15, 23, 42, 0.42);
+      animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.9) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-emoji {
+      font-size: 2.6rem;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .modal-sub {
+      margin: 4px 0 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .modal-time-box {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .modal-time-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .modal-time-value {
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--success);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .new-best-pill {
+      display: none;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--amber-bg);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .new-best-pill.visible {
+      display: inline-block;
+    }
+
+    .tier-up-banner {
+      display: none;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .tier-up-banner.visible {
+      display: block;
+    }
+
+    .win-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .next-level-btn {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #ffffff;
+      border: none;
+    }
+
+    .next-level-btn:hover {
+      opacity: 0.92;
+    }
+
+    .share-btn {
+      background: var(--card);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    button {
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 800;
+      padding: 10px 13px;
+      border-radius: 13px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--surface);
+      border-color: var(--border-strong);
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 6px 14px -6px rgba(255, 92, 119, 0.5);
+    }
+
+    button.primary:hover {
+      opacity: 0.94;
+    }
+
+    .icon-btn {
+      padding: 9px 11px;
+      min-width: 42px;
+      font-size: 1rem;
+      border-radius: 12px;
+    }
+
+    .hint-btn {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .footer-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      background: transparent;
+      border: none;
+      padding: 4px 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .link-btn:hover {
+      background: transparent;
+      color: var(--accent);
+    }
+
+    .restart-confirm {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 12px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    .restart-confirm.visible {
+      display: flex;
+    }
+
+    .mini-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #1f2937;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+    }
+
+    body.dark .toast {
+      background: #fef3c7;
+      color: #1f2937;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <main class="app">
+    <div class="header">
+      <div class="title-group">
+        <h1>Zip Pop!</h1>
+        <div class="badge-row">
+          <span class="streak-pill" id="streakPill">🔥 Streak: 0 days</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="themeBtn" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Dark Mode">🌙</button>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="Toggle sound" title="Sound: On">🔊</button>
+      </div>
+    </div>
+
+    <div class="tier-card">
+      <div class="tier-top">
+        <span class="level-title" id="levelTitle">Level 1</span>
+        <span class="tier-badge" id="tierBadge">Easy</span>
+      </div>
+      <div class="tier-track" id="tierTrack" aria-label="Difficulty tier progress">
+        <div class="tier-step"></div>
+        <div class="tier-step"></div>
+        <div class="tier-step"></div>
+        <div class="tier-step"></div>
+        <div class="tier-step"></div>
+      </div>
+      <div class="tier-meta">
+        <span id="gridSizeLabel">Board: 4×4</span>
+        <span id="nextTierLabel">Next tier at Level 3</span>
+      </div>
+    </div>
+
+    <p class="subtitle" id="subtitleText">
+      Connect <strong>1</strong> to <strong>4</strong> in order, fill all <strong>16 squares</strong>, and avoid the <strong>walls</strong>!
+    </p>
+
+    <div class="stats">
+      <div class="stat-box">
+        <div class="stat-label">Filled</div>
+        <div class="stat-value" id="progressText">0 / 16</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Next</div>
+        <div class="stat-value" id="nextNumText">1</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Time</div>
+        <div class="stat-value" id="timerText">00:00</div>
+      </div>
+    </div>
+
+    <div class="board-wrap" id="boardWrap">
+      <canvas id="gameCanvas" aria-label="Zip game board"></canvas>
+    </div>
+
+    <div class="status" id="statusMsg">Tap and drag from number 1 to start!</div>
+
+    <div class="controls">
+      <button id="undoBtn" type="button" disabled>Undo</button>
+      <button id="resetBtn" type="button" class="primary">Reset</button>
+      <button id="hintBtn" type="button" class="hint-btn" title="Show visual hint">? Hint</button>
+    </div>
+
+
+
+    <div class="footer-row">
+      <span id="bestTimeLabel">Best: <strong>—</strong></span>
+      <button id="restartRunBtn" class="link-btn" type="button">Restart from Level 1</button>
+    </div>
+
+    <div class="restart-confirm" id="restartConfirm">
+      <span>Go back to Level 1?</span>
+      <div style="display:flex; gap:6px;">
+        <button id="cancelRestartBtn" class="mini-btn" type="button">Cancel</button>
+        <button id="confirmRestartBtn" class="mini-btn primary" type="button">Yes, Reset</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winModalTitle">
+    <div class="modal-card">
+      <div class="modal-emoji" id="winModalEmoji">🎉</div>
+      <h2 class="modal-title" id="winModalTitle">Challenge Complete!</h2>
+      <p class="modal-sub" id="winModalSub">Level 1 &bull; Easy (4×4)</p>
+      <div class="modal-time-box">
+        <div class="modal-time-label">Completion Time</div>
+        <div class="modal-time-value" id="winModalTime">00:00</div>
+        <span class="new-best-pill" id="winNewBestPill">🏆 New Best Time!</span>
+      </div>
+      <div class="tier-up-banner" id="winTierUpBanner"></div>
+      <div class="win-actions">
+        <button id="nextLevelBtn" class="next-level-btn" type="button">OK, Next Challenge &rarr;</button>
+        <button id="shareBtn" class="share-btn" type="button">📤 Share Score</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // =====================================================
+    // 1. DIFFICULTY TIERS (AUTOMATIC PROGRESSION)
+    // =====================================================
+    const TIERS = [
+      {
+        key: "easy",
+        name: "Easy",
+        emoji: "🌱",
+        minLevel: 1,
+        maxLevel: 2,
+        size: 4,
+        color: "#10b981",
+        pathColors: ["#10b981", "#06b6d4"],
+        cellTint: "#d1fae5",
+        darkCellTint: "rgba(16, 185, 129, 0.25)",
+        checkpoints: 4,
+        walls: 2,
+        twisty: false
+      },
+      {
+        key: "medium",
+        name: "Medium",
+        emoji: "☀️",
+        minLevel: 3,
+        maxLevel: 4,
+        size: 5,
+        color: "#0ea5e9",
+        pathColors: ["#0ea5e9", "#6366f1"],
+        cellTint: "#e0f2fe",
+        darkCellTint: "rgba(14, 165, 233, 0.26)",
+        checkpoints: 5,
+        walls: 3,
+        twisty: true
+      },
+      {
+        key: "hard",
+        name: "Hard",
+        emoji: "🔥",
+        minLevel: 5,
+        maxLevel: 6,
+        size: 6,
+        color: "#f97316",
+        pathColors: ["#ff9f1c", "#ff5c77"],
+        cellTint: "#ffedd5",
+        darkCellTint: "rgba(249, 115, 22, 0.26)",
+        checkpoints: 5,
+        walls: 4,
+        twisty: true
+      },
+      {
+        key: "expert",
+        name: "Expert",
+        emoji: "💎",
+        minLevel: 7,
+        maxLevel: 8,
+        size: 7,
+        color: "#ec4899",
+        pathColors: ["#ec4899", "#8b5cf6"],
+        cellTint: "#fce7f3",
+        darkCellTint: "rgba(236, 72, 153, 0.26)",
+        checkpoints: 5,
+        walls: 5,
+        twisty: true
+      },
+      {
+        key: "hardcore",
+        name: "Hardcore",
+        emoji: "👑",
+        minLevel: 9,
+        maxLevel: Infinity,
+        size: 8,
+        color: "#e11d48",
+        pathColors: ["#e11d48", "#f59e0b"],
+        cellTint: "#ffe4e6",
+        darkCellTint: "rgba(225, 29, 72, 0.28)",
+        checkpoints: 4,
+        walls: 5,
+        twisty: true
+      }
+    ];
+
+    function getTierForLevel(lvlNum) {
+      for (let i = 0; i < TIERS.length; i++) {
+        if (lvlNum >= TIERS[i].minLevel && lvlNum <= TIERS[i].maxLevel) {
+          return { tier: TIERS[i], index: i };
+        }
+      }
+      return { tier: TIERS[TIERS.length - 1], index: TIERS.length - 1 };
+    }
+
+    // =====================================================
+    // 2. WALL & PUZZLE GENERATOR HELPERS
+    // =====================================================
+    function wallKey(a, b) {
+      const k1 = `${a.r},${a.c}`;
+      const k2 = `${b.r},${b.c}`;
+      return k1 < k2 ? `${k1}|${k2}` : `${k2}|${k1}`;
+    }
+
+    function parseWallKey(key) {
+      const [p1, p2] = key.split("|");
+      const [r1, c1] = p1.split(",").map(Number);
+      const [r2, c2] = p2.split(",").map(Number);
+      return [{ r: r1, c: c1 }, { r: r2, c: c2 }];
+    }
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function transformPath(pathArr, size) {
+      const rot = Math.floor(Math.random() * 4);
+      const flip = Math.random() < 0.5;
+      return pathArr.map(([r, c]) => {
+        let nr = r;
+        let nc = c;
+        if (flip) nc = size - 1 - nc;
+        for (let k = 0; k < rot; k++) {
+          const tr = nc;
+          const tc = size - 1 - nr;
+          nr = tr;
+          nc = tc;
+        }
+        return [nr, nc];
+      });
+    }
+
+    function buildSnakeFallback(size) {
+      const result = [];
+      for (let r = 0; r < size; r++) {
+        if (r % 2 === 0) {
+          for (let c = 0; c < size; c++) result.push([r, c]);
+        } else {
+          for (let c = size - 1; c >= 0; c--) result.push([r, c]);
+        }
+      }
+      return transformPath(result, size);
+    }
+
+    function countTurns(pathArr) {
+      let turns = 0;
+      for (let i = 2; i < pathArr.length; i++) {
+        const dr1 = pathArr[i - 1][0] - pathArr[i - 2][0];
+        const dc1 = pathArr[i - 1][1] - pathArr[i - 2][1];
+        const dr2 = pathArr[i][0] - pathArr[i - 1][0];
+        const dc2 = pathArr[i][1] - pathArr[i - 1][1];
+        if (dr1 !== dr2 || dc1 !== dc2) turns++;
+      }
+      return turns;
+    }
+
+    function generateSingleHamiltonianPath(size, twisty) {
+      const total = size * size;
+      const visited = Array.from({ length: size }, () => Array(size).fill(false));
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      const result = [];
+      let steps = 0;
+      const MAX_STEPS = 45000;
+
+      const candidates = [];
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const parityOk = size % 2 === 0 || (r + c) % 2 === 0;
+          if (!parityOk) continue;
+          // On twisty tiers, strongly prefer starting in the interior instead of corners!
+          const isInterior = r > 0 && r < size - 1 && c > 0 && c < size - 1;
+          if (twisty && isInterior) {
+            candidates.push([r, c], [r, c], [r, c]);
+          } else {
+            candidates.push([r, c]);
+          }
+        }
+      }
+      const [startR, startC] = candidates[Math.floor(Math.random() * candidates.length)];
+
+      function countOnward(r, c) {
+        let cnt = 0;
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < size && nc >= 0 && nc < size && !visited[nr][nc]) cnt++;
+        }
+        return cnt;
+      }
+
+      function dfs(r, c, prevDr, prevDc) {
+        steps++;
+        if (steps > MAX_STEPS) return false;
+        visited[r][c] = true;
+        result.push([r, c]);
+        if (result.length === total) return true;
+
+        const neighbors = [];
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < size && nc >= 0 && nc < size && !visited[nr][nc]) {
+            const deg = countOnward(nr, nc);
+            const isTurn = (prevDr !== 0 || prevDc !== 0) && (dr !== prevDr || dc !== prevDc);
+            // Lower score is tried first: dead-end avoidance (deg) + prefer 90-degree turns when twisty!
+            const score = deg * 2 - (twisty && isTurn ? 1.1 : 0) + Math.random() * (twisty ? 0.9 : 0.25);
+            neighbors.push({ nr, nc, dr, dc, score });
+          }
+        }
+        neighbors.sort((a, b) => a.score - b.score);
+
+        for (const n of neighbors) {
+          if (dfs(n.nr, n.nc, n.dr, n.dc)) return true;
+        }
+        visited[r][c] = false;
+        result.pop();
+        return false;
+      }
+
+      const found = dfs(startR, startC, 0, 0);
+      return found ? transformPath(result, size) : buildSnakeFallback(size);
+    }
+
+    function generateHamiltonianPath(size, twisty = false) {
+      if (!twisty) return generateSingleHamiltonianPath(size, false);
+      let best = null;
+      let bestTurns = -1;
+      const attempts = 4;
+      for (let i = 0; i < attempts; i++) {
+        const candidate = generateSingleHamiltonianPath(size, true);
+        const turns = countTurns(candidate);
+        if (turns > bestTurns) {
+          bestTurns = turns;
+          best = candidate;
+        }
+      }
+      return best;
+    }
+
+    function generateWallsFromSolution(solution, size, count) {
+      const solutionEdges = new Set();
+      for (let i = 0; i < solution.length - 1; i++) {
+        solutionEdges.add(
+          wallKey(
+            { r: solution[i][0], c: solution[i][1] },
+            { r: solution[i + 1][0], c: solution[i + 1][1] }
+          )
+        );
+      }
+
+      const candidates = [];
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (r + 1 < size) {
+            const k = wallKey({ r, c }, { r: r + 1, c });
+            if (!solutionEdges.has(k)) candidates.push(k);
+          }
+          if (c + 1 < size) {
+            const k = wallKey({ r, c }, { r, c: c + 1 });
+            if (!solutionEdges.has(k)) candidates.push(k);
+          }
+        }
+      }
+      shuffleArray(candidates);
+      return candidates.slice(0, count);
+    }
+
+    function createPuzzleForLevel(lvlNum) {
+      const { tier, index } = getTierForLevel(lvlNum);
+      const size = tier.size;
+      const total = size * size;
+      const solution = generateHamiltonianPath(size, Boolean(tier.twisty));
+      const numCheckpoints = Math.min(tier.checkpoints, total - 1);
+      const checkpoints = {};
+
+      const indices = [0];
+      const maxJitter = tier.twisty ? 4 : 1;
+      for (let i = 1; i < numCheckpoints - 1; i++) {
+        const ideal = Math.round((i * (total - 1)) / (numCheckpoints - 1));
+        const jitter = Math.floor(Math.random() * (maxJitter * 2 + 1)) - maxJitter;
+        const prev = indices[indices.length - 1];
+        const minGap = tier.twisty ? 4 : 2;
+        const remaining = numCheckpoints - 1 - i;
+        const idx = Math.max(prev + minGap, Math.min(total - 1 - remaining * 2, ideal + jitter));
+        indices.push(idx);
+      }
+      indices.push(total - 1);
+
+      indices.forEach((solIdx, numIdx) => {
+        const [r, c] = solution[solIdx];
+        checkpoints[`${r},${c}`] = numIdx + 1;
+      });
+
+      // Keep walls strategic & sparse on harder tiers so corridors don't accidentally give away the answer!
+      const walls = generateWallsFromSolution(solution, size, tier.walls);
+
+      return {
+        levelNumber: lvlNum,
+        tier,
+        tierIndex: index,
+        size,
+        maxNum: numCheckpoints,
+        checkpoints,
+        walls,
+        solution
+      };
+    }
+
+    // =====================================================
+    // 3. STATE, STORAGE & AUDIO
+    // =====================================================
+    let levelNumber = loadJSON("zip_pop_level", 1);
+    if (!Number.isInteger(levelNumber) || levelNumber < 1) levelNumber = 1;
+
+    let currentPuzzle = null;
+    let currentTier = TIERS[0];
+    let gridSize = 4;
+    let totalCells = 16;
+    let maxNum = 4;
+    let checkpoints = {};
+    let currentWalls = new Set();
+    let currentSolution = [];
+
+    let path = [];
+    let isDrawing = false;
+    let isWon = false;
+    let usedHintThisRound = false;
+    let soundOn = true;
+    let showHintPulse = false;
+    let hintOverlay = null;
+    let audioCtx = null;
+
+    let timerInterval = null;
+    let startTimestamp = null;
+    let elapsedSeconds = 0;
+
+
+
+    let bestByTier = loadJSON("zip_pop_best_tier", {});
+    let darkMode = loadJSON("zip_game_dark_mode", false);
+    let streakData = loadJSON("zip_game_streak", { count: 0, lastDate: "" });
+
+    let confettiParticles = [];
+    let confettiRaf = null;
+    let toastTimer = null;
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    // =====================================================
+    // 4. DOM ELEMENTS
+    // =====================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const confettiCanvas = document.getElementById("confettiCanvas");
+    const cCtx = confettiCanvas.getContext("2d");
+    const boardWrap = document.getElementById("boardWrap");
+    const levelTitle = document.getElementById("levelTitle");
+    const tierBadge = document.getElementById("tierBadge");
+    const tierTrack = document.getElementById("tierTrack");
+    const gridSizeLabel = document.getElementById("gridSizeLabel");
+    const nextTierLabel = document.getElementById("nextTierLabel");
+    const subtitleText = document.getElementById("subtitleText");
+    const progressText = document.getElementById("progressText");
+    const nextNumText = document.getElementById("nextNumText");
+    const timerText = document.getElementById("timerText");
+    const bestTimeLabel = document.getElementById("bestTimeLabel");
+    const streakPill = document.getElementById("streakPill");
+    const statusMsg = document.getElementById("statusMsg");
+    const undoBtn = document.getElementById("undoBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const hintBtn = document.getElementById("hintBtn");
+    const winModal = document.getElementById("winModal");
+    const winModalEmoji = document.getElementById("winModalEmoji");
+    const winModalTitle = document.getElementById("winModalTitle");
+    const winModalSub = document.getElementById("winModalSub");
+    const winModalTime = document.getElementById("winModalTime");
+    const winNewBestPill = document.getElementById("winNewBestPill");
+    const winTierUpBanner = document.getElementById("winTierUpBanner");
+    const shareBtn = document.getElementById("shareBtn");
+    const nextLevelBtn = document.getElementById("nextLevelBtn");
+    const themeBtn = document.getElementById("themeBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const restartRunBtn = document.getElementById("restartRunBtn");
+    const restartConfirm = document.getElementById("restartConfirm");
+    const cancelRestartBtn = document.getElementById("cancelRestartBtn");
+    const confirmRestartBtn = document.getElementById("confirmRestartBtn");
+    const toastEl = document.getElementById("toast");
+
+    let boardPx = 360;
+    let cellSize = 90;
+
+    // =====================================================
+    // 5. STREAK, THEME, TIMER & SOUND
+    // =====================================================
+    function getLocalDateKey(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function refreshStreakDisplay() {
+      const today = getLocalDateKey(0);
+      const yesterday = getLocalDateKey(-1);
+      let activeCount = streakData.count || 0;
+      if (streakData.lastDate && streakData.lastDate !== today && streakData.lastDate !== yesterday) {
+        activeCount = 0;
+      }
+      streakPill.textContent = `🔥 Streak: ${activeCount} ${activeCount === 1 ? "day" : "days"}`;
+    }
+
+    function recordDailyWin() {
+      const today = getLocalDateKey(0);
+      const yesterday = getLocalDateKey(-1);
+      if (streakData.lastDate === today) {
+        refreshStreakDisplay();
+        return;
+      }
+      streakData.count = streakData.lastDate === yesterday ? (streakData.count || 0) + 1 : 1;
+      streakData.lastDate = today;
+      saveJSON("zip_game_streak", streakData);
+      refreshStreakDisplay();
+    }
+
+    function formatTime(totalSec) {
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle("dark", darkMode);
+      themeBtn.textContent = darkMode ? "☀️" : "🌙";
+      themeBtn.title = darkMode ? "Light Mode" : "Dark Mode";
+      drawBoard();
+    }
+
+    function startTimer() {
+      if (timerInterval !== null) return;
+      startTimestamp = Date.now() - elapsedSeconds * 1000;
+      timerInterval = setInterval(() => {
+        elapsedSeconds = Math.floor((Date.now() - startTimestamp) / 1000);
+        timerText.textContent = formatTime(elapsedSeconds);
+      }, 250);
+    }
+
+    function stopTimer() {
+      if (timerInterval !== null) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      if (startTimestamp !== null) {
+        elapsedSeconds = Math.floor((Date.now() - startTimestamp) / 1000);
+        timerText.textContent = formatTime(elapsedSeconds);
+      }
+    }
+
+    function resetTimer() {
+      stopTimer();
+      startTimestamp = null;
+      elapsedSeconds = 0;
+      timerText.textContent = "00:00";
+    }
+
+
+
+    function playTone(freq, duration = 0.06, type = "sine", vol = 0.06) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        // Ignore audio block
+      }
+    }
+
+    function playWinSound() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+        setTimeout(() => playTone(n, 0.22, "triangle", 0.085), i * 75);
+      });
+    }
+
+    // =====================================================
+    // 6. CONFETTI
+    // =====================================================
+    function resizeConfettiCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function launchConfetti() {
+      resizeConfettiCanvas();
+      if (confettiRaf) {
+        cancelAnimationFrame(confettiRaf);
+        confettiRaf = null;
+      }
+      const colors = ["#ff5c77", "#ff9f1c", "#fbbf24", "#10b981", "#0ea5e9", "#ec4899", "#8b5cf6"];
+      const w = confettiCanvas.width;
+      confettiParticles = Array.from({ length: 95 }, () => ({
+        x: Math.random() * w,
+        y: -15 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 5,
+        vy: 3.4 + Math.random() * 4,
+        size: 7 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.24,
+        alpha: 1
+      }));
+
+      function step() {
+        const cw = confettiCanvas.width;
+        const ch = confettiCanvas.height;
+        cCtx.clearRect(0, 0, cw, ch);
+        let alive = 0;
+        for (const p of confettiParticles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.08;
+          p.rot += p.vRot;
+          if (p.y > ch * 0.72) p.alpha -= 0.025;
+          if (p.alpha > 0 && p.y < ch + 20) {
+            alive++;
+            cCtx.save();
+            cCtx.globalAlpha = Math.max(0, p.alpha);
+            cCtx.translate(p.x, p.y);
+            cCtx.rotate(p.rot);
+            cCtx.fillStyle = p.color;
+            cCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+            cCtx.restore();
+          }
+        }
+        if (alive > 0) confettiRaf = requestAnimationFrame(step);
+        else {
+          cCtx.clearRect(0, 0, cw, ch);
+          confettiRaf = null;
+        }
+      }
+      confettiRaf = requestAnimationFrame(step);
+    }
+
+    // =====================================================
+    // 7. LEVEL LOADING & AUTO-UPGRADE
+    // =====================================================
+    function loadLevelNumber(lvlNum) {
+      levelNumber = lvlNum;
+      saveJSON("zip_pop_level", levelNumber);
+
+      currentPuzzle = createPuzzleForLevel(levelNumber);
+      currentTier = currentPuzzle.tier;
+      gridSize = currentPuzzle.size;
+      totalCells = gridSize * gridSize;
+      maxNum = currentPuzzle.maxNum;
+      checkpoints = currentPuzzle.checkpoints;
+      currentWalls = new Set(currentPuzzle.walls);
+      currentSolution = currentPuzzle.solution;
+
+      path = [];
+      isDrawing = false;
+      isWon = false;
+      usedHintThisRound = false;
+      showHintPulse = false;
+      hintOverlay = null;
+      resetTimer();
+      winModal.classList.remove("visible");
+      restartConfirm.classList.remove("visible");
+
+      document.documentElement.style.setProperty("--tier-color", currentTier.color);
+      levelTitle.textContent = `Level ${levelNumber}`;
+      tierBadge.textContent = `${currentTier.emoji} ${currentTier.name}`;
+      gridSizeLabel.textContent = `Board: ${gridSize}×${gridSize}`;
+
+      const steps = tierTrack.querySelectorAll(".tier-step");
+      steps.forEach((el, idx) => {
+        el.className = "tier-step";
+        if (idx < currentPuzzle.tierIndex) el.classList.add("completed");
+        else if (idx === currentPuzzle.tierIndex) el.classList.add("current");
+      });
+
+      const nextTier = TIERS[currentPuzzle.tierIndex + 1];
+      if (nextTier) {
+        nextTierLabel.textContent = `Next: ${nextTier.name} (${nextTier.size}×${nextTier.size}) at Lv ${nextTier.minLevel}`;
+      } else {
+        nextTierLabel.textContent = "Max Tier Reached! Keep going!";
+      }
+
+      subtitleText.innerHTML = `Connect <strong>1</strong> to <strong>${maxNum}</strong> in order, fill all <strong>${totalCells} squares</strong>, and avoid the <strong>walls</strong>!`;
+
+      setStatus("Tap and drag from number 1 to start!");
+      updateUI();
+      resizeCanvas();
+    }
+
+    function advanceToNextLevel() {
+      loadLevelNumber(levelNumber + 1);
+    }
+
+    function getCheckpoint(r, c) {
+      return checkpoints[`${r},${c}`] || null;
+    }
+
+    function findCheckpointCoords(targetNum) {
+      for (const [k, num] of Object.entries(checkpoints)) {
+        if (num === targetNum) {
+          const [r, c] = k.split(",").map(Number);
+          return { r, c };
+        }
+      }
+      return { r: 0, c: 0 };
+    }
+
+    function findInPath(r, c) {
+      return path.findIndex((p) => p.r === r && p.c === c);
+    }
+
+    function isAdjacent(a, b) {
+      return Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
+    }
+
+    function hasWallBetween(a, b) {
+      return currentWalls.has(wallKey(a, b));
+    }
+
+    function getNextExpectedNumber() {
+      let highest = 0;
+      for (const p of path) {
+        const num = getCheckpoint(p.r, p.c);
+        if (num && num > highest) highest = num;
+      }
+      return Math.min(highest + 1, maxNum);
+    }
+
+    function setStatus(text, type = "") {
+      statusMsg.textContent = text;
+      statusMsg.className = "status" + (type ? " " + type : "");
+    }
+
+    function updateUI() {
+      progressText.textContent = `${path.length} / ${totalCells}`;
+      nextNumText.textContent = isWon ? "Done!" : String(getNextExpectedNumber());
+      const tierBest = bestByTier[currentTier.key];
+      bestTimeLabel.innerHTML = `${currentTier.name} Best: <strong>${tierBest !== undefined ? formatTime(tierBest) : "—"}</strong>`;
+      undoBtn.disabled = path.length === 0 || isWon;
+    }
+
+    // =====================================================
+    // 8. VISUAL HINT
+    // =====================================================
+    function triggerVisualHint() {
+      if (isWon) return;
+      usedHintThisRound = true;
+
+      let matchLen = 0;
+      for (let i = 0; i < path.length; i++) {
+        const sol = currentSolution[i];
+        if (sol && path[i].r === sol[0] && path[i].c === sol[1]) matchLen++;
+        else break;
+      }
+
+      if (path.length === 0) {
+        showHintPulse = true;
+        const preview = currentSolution.slice(0, 5).map(([r, c]) => ({ r, c }));
+        hintOverlay = { segments: preview, divergedAt: null };
+        setStatus("Follow the dashed yellow line from number 1!", "warn");
+      } else if (matchLen < path.length) {
+        const branchIdx = Math.max(0, matchLen - 1);
+        const endIdx = Math.min(currentSolution.length, branchIdx + 5);
+        hintOverlay = {
+          segments: currentSolution.slice(branchIdx, endIdx).map(([r, c]) => ({ r, c })),
+          divergedAt: path[matchLen]
+        };
+        setStatus("Backtrack past the red ring, then follow the yellow guide.", "warn");
+      } else {
+        const startIdx = Math.max(0, matchLen - 1);
+        const endIdx = Math.min(currentSolution.length, matchLen + 4);
+        hintOverlay = {
+          segments: currentSolution.slice(startIdx, endIdx).map(([r, c]) => ({ r, c })),
+          divergedAt: null
+        };
+        setStatus("Nice! Follow the yellow guide for the next steps.");
+      }
+      playTone(540, 0.08, "triangle", 0.055);
+      drawBoard();
+    }
+
+    // =====================================================
+    // 9. GAMEPLAY LOGIC
+    // =====================================================
+    function tryStartOrStep(r, c) {
+      if (isWon) return;
+      if (r < 0 || r >= gridSize || c < 0 || c >= gridSize) return;
+
+      showHintPulse = false;
+      hintOverlay = null;
+
+      if (path.length === 0) {
+        if (getCheckpoint(r, c) === 1) {
+          path.push({ r, c });
+          startTimer();
+          playTone(390);
+          setStatus("Let's go! Timer started.");
+          updateUI();
+          drawBoard();
+        } else {
+          setStatus("Start from number 1 first!", "warn");
+          showHintPulse = true;
+          drawBoard();
+        }
+        return;
+      }
+
+      const existingIdx = findInPath(r, c);
+      const lastIdx = path.length - 1;
+
+      if (existingIdx !== -1 && existingIdx < lastIdx) {
+        path = path.slice(0, existingIdx + 1);
+        playTone(280, 0.045, "sine", 0.045);
+        setStatus("Stepped back.");
+        updateUI();
+        drawBoard();
+        return;
+      }
+
+      if (existingIdx === lastIdx) return;
+
+      const last = path[lastIdx];
+      if (!isAdjacent(last, { r, c })) return;
+
+      if (hasWallBetween(last, { r, c })) {
+        playTone(135, 0.09, "square", 0.04);
+        setStatus("Wall ahead! Go around it.", "warn");
+        return;
+      }
+
+      const cellNum = getCheckpoint(r, c);
+      const expected = getNextExpectedNumber();
+      if (cellNum !== null && cellNum !== expected) {
+        setStatus(`Visit number ${expected} before ${cellNum}!`, "warn");
+        return;
+      }
+
+      if (cellNum === maxNum && path.length + 1 < totalCells) {
+        path.push({ r, c });
+        playTone(400 + path.length * 8);
+        const rem = totalCells - path.length;
+        setStatus(`Almost! ${rem} empty ${rem === 1 ? "square" : "squares"} left.`, "warn");
+        updateUI();
+        drawBoard();
+        return;
+      }
+
+      path.push({ r, c });
+      playTone(380 + path.length * 9);
+
+      if (path.length === totalCells && cellNum === maxNum) {
+        isWon = true;
+        isDrawing = false;
+        stopTimer();
+        playWinSound();
+        launchConfetti();
+        recordDailyWin();
+
+        const prevBest = bestByTier[currentTier.key];
+        const isBest = prevBest === undefined || elapsedSeconds < prevBest;
+        if (isBest) {
+          bestByTier[currentTier.key] = elapsedSeconds;
+          saveJSON("zip_pop_best_tier", bestByTier);
+        }
+
+        const nextInfo = getTierForLevel(levelNumber + 1);
+        const isTierUp = nextInfo.tier.key !== currentTier.key;
+        const timeStr = formatTime(elapsedSeconds);
+        const msg = isTierUp
+          ? `🎉 Level ${levelNumber} cleared in ${timeStr}! Ready for ${nextInfo.tier.name.toUpperCase()}?`
+          : `Awesome! Level ${levelNumber} cleared in ${timeStr}!`;
+
+        setStatus(msg, "win");
+
+        winModalEmoji.textContent = isTierUp ? "👑" : "🎉";
+        winModalTitle.textContent = isTierUp ? "Tier Up!" : `Level ${levelNumber} Complete!`;
+        winModalSub.textContent = `${currentTier.emoji} ${currentTier.name} • ${gridSize}×${gridSize} board`;
+        winModalTime.textContent = timeStr;
+        winNewBestPill.classList.toggle("visible", isBest);
+
+        if (isTierUp) {
+          winTierUpBanner.textContent = `Up next: ${nextInfo.tier.emoji} ${nextInfo.tier.name} (${nextInfo.tier.size}×${nextInfo.tier.size})`;
+          winTierUpBanner.classList.add("visible");
+        } else {
+          winTierUpBanner.classList.remove("visible");
+        }
+
+        nextLevelBtn.textContent = `OK, Next Challenge →`;
+        winModal.classList.add("visible");
+      } else if (path.length === totalCells && cellNum !== maxNum) {
+        setStatus(`All squares filled, but finish at number ${maxNum}!`, "warn");
+      } else {
+        setStatus(`Keep going! Next target: ${getNextExpectedNumber()}.`);
+      }
+
+      updateUI();
+      drawBoard();
+    }
+
+    function undoLast() {
+      if (isWon || path.length === 0) return;
+      hintOverlay = null;
+      path.pop();
+      playTone(260, 0.05, "sine", 0.04);
+      if (path.length === 0) {
+        resetTimer();
+        setStatus("Tap and drag from number 1 to start!");
+      } else {
+        setStatus("Undid one step.");
+      }
+      updateUI();
+      drawBoard();
+    }
+
+    function resetBoard() {
+      path = [];
+      isDrawing = false;
+      isWon = false;
+      usedHintThisRound = false;
+      showHintPulse = false;
+      hintOverlay = null;
+      resetTimer();
+      winModal.classList.remove("visible");
+      playTone(300, 0.05, "triangle", 0.05);
+      setStatus("Tap and drag from number 1 to start!");
+      updateUI();
+      drawBoard();
+    }
+
+    function shareScore() {
+      const hintLine = usedHintThisRound ? "💡 Used hint" : "✨ No hints";
+      const summary = [
+        `🧩 Zip Pop! — Level ${levelNumber} (${currentTier.emoji} ${currentTier.name} • ${gridSize}×${gridSize})`,
+        `⏱️ Time: ${formatTime(elapsedSeconds)}`,
+        `🟩 Squares: ${totalCells}/${totalCells}`,
+        `${hintLine} | 🔥 Streak: ${streakData.count || 1}`
+      ].join("\n");
+
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("Score copied!");
+        } catch (e) {
+          showToast("Could not copy automatically.");
+        }
+        document.body.removeChild(ta);
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(summary)
+          .then(() => showToast("Score copied!"))
+          .catch(() => fallbackCopy(summary));
+      } else {
+        fallbackCopy(summary);
+      }
+    }
+
+    // =====================================================
+    // 10. DRAWING THE BOARD (VIBRANT COLORS!)
+    // =====================================================
+    function resizeCanvas() {
+      const rect = boardWrap.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      boardPx = Math.max(200, Math.floor(rect.width));
+      cellSize = boardPx / gridSize;
+      canvas.width = Math.floor(boardPx * dpr);
+      canvas.height = Math.floor(boardPx * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawBoard();
+    }
+
+    function cellCenter(r, c) {
+      return { x: c * cellSize + cellSize / 2, y: r * cellSize + cellSize / 2 };
+    }
+
+    function drawRoundedRect(x, y, w, h, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function drawWalls() {
+      if (currentWalls.size === 0) return;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = darkMode ? "#fde68a" : "#1e1b4b";
+      ctx.lineWidth = Math.max(4, cellSize * 0.12);
+      const inset = cellSize * 0.04;
+
+      for (const wk of currentWalls) {
+        const [a, b] = parseWallKey(wk);
+        ctx.beginPath();
+        if (a.r === b.r) {
+          const x = Math.max(a.c, b.c) * cellSize;
+          ctx.moveTo(x, a.r * cellSize + inset);
+          ctx.lineTo(x, (a.r + 1) * cellSize - inset);
+        } else {
+          const y = Math.max(a.r, b.r) * cellSize;
+          ctx.moveTo(a.c * cellSize + inset, y);
+          ctx.lineTo((a.c + 1) * cellSize - inset, y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawBoard() {
+      ctx.clearRect(0, 0, boardPx, boardPx);
+
+      const pad = Math.max(2, cellSize * 0.055);
+      const cellBg = darkMode ? "#2d2052" : "#ffffff";
+      const cellBgPath = darkMode ? currentTier.darkCellTint : currentTier.cellTint;
+      const cellStroke = darkMode ? "#433170" : "#f4e1cb";
+      const cellStrokePath = currentTier.color;
+
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          const x = c * cellSize + pad;
+          const y = r * cellSize + pad;
+          const size = cellSize - pad * 2;
+          const inPath = findInPath(r, c) !== -1;
+
+          drawRoundedRect(x, y, size, size, Math.max(4, size * 0.18));
+          ctx.fillStyle = inPath ? cellBgPath : cellBg;
+          ctx.fill();
+          ctx.lineWidth = inPath ? 2 : 1.5;
+          ctx.strokeStyle = inPath ? cellStrokePath : cellStroke;
+          ctx.stroke();
+        }
+      }
+
+      if (path.length > 0) {
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        if (path.length === 1) {
+          const pt = cellCenter(path[0].r, path[0].c);
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, cellSize * 0.28, 0, Math.PI * 2);
+          ctx.fillStyle = currentTier.pathColors[0];
+          ctx.fill();
+        } else {
+          const grad = ctx.createLinearGradient(0, 0, boardPx, boardPx);
+          if (isWon) {
+            grad.addColorStop(0, "#10b981");
+            grad.addColorStop(0.5, "#06b6d4");
+            grad.addColorStop(1, "#fbbf24");
+          } else {
+            grad.addColorStop(0, currentTier.pathColors[0]);
+            grad.addColorStop(1, currentTier.pathColors[1]);
+          }
+          ctx.beginPath();
+          path.forEach((p, idx) => {
+            const pt = cellCenter(p.r, p.c);
+            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          });
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = cellSize * 0.5;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      if (hintOverlay && hintOverlay.segments.length >= 2) {
+        ctx.save();
+        ctx.setLineDash([Math.max(5, cellSize * 0.14), Math.max(4, cellSize * 0.1)]);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = Math.max(4, cellSize * 0.12);
+
+        ctx.beginPath();
+        hintOverlay.segments.forEach((seg, idx) => {
+          const pt = cellCenter(seg.r, seg.c);
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.stroke();
+
+        const tip = cellCenter(
+          hintOverlay.segments[hintOverlay.segments.length - 1].r,
+          hintOverlay.segments[hintOverlay.segments.length - 1].c
+        );
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(tip.x, tip.y, Math.max(4, cellSize * 0.1), 0, Math.PI * 2);
+        ctx.fillStyle = "#f59e0b";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+
+        if (hintOverlay.divergedAt) {
+          const dpt = cellCenter(hintOverlay.divergedAt.r, hintOverlay.divergedAt.c);
+          ctx.beginPath();
+          ctx.arc(dpt.x, dpt.y, cellSize * 0.24, 0, Math.PI * 2);
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = 3.5;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      if (path.length > 0 && !isWon) {
+        const last = path[path.length - 1];
+        if (getCheckpoint(last.r, last.c) === null) {
+          const pt = cellCenter(last.r, last.c);
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, Math.max(3, cellSize * 0.13), 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255,0.94)";
+          ctx.fill();
+        }
+      }
+
+      drawWalls();
+
+      const nextExpected = getNextExpectedNumber();
+      for (const [k, num] of Object.entries(checkpoints)) {
+        const [r, c] = k.split(",").map(Number);
+        const pt = cellCenter(r, c);
+        const visited = findInPath(r, c) !== -1;
+        const radius = cellSize * 0.3;
+
+        if (showHintPulse && num === 1 && path.length === 0) {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, radius + 5, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(255, 159, 28, 0.85)";
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+        if (isWon) {
+          ctx.fillStyle = "#047857";
+        } else if (visited) {
+          ctx.fillStyle = darkMode ? "#1e1b4b" : "#1f2937";
+        } else if (num === nextExpected) {
+          ctx.fillStyle = currentTier.color;
+        } else {
+          ctx.fillStyle = darkMode ? "#5b4399" : "#ff5c77";
+        }
+        ctx.fill();
+
+        ctx.lineWidth = Math.max(2, cellSize * 0.04);
+        ctx.strokeStyle = darkMode ? "#1b1433" : "#ffffff";
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `900 ${Math.round(cellSize * 0.3)}px Inter, system-ui, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(num), pt.x, pt.y + 1);
+      }
+    }
+
+    // =====================================================
+    // 11. POINTER & KEYBOARD CONTROLS
+    // =====================================================
+    function getCellFromPointer(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const x = evt.clientX - rect.left;
+      const y = evt.clientY - rect.top;
+      const c = Math.floor(x / cellSize);
+      const r = Math.floor(y / cellSize);
+      if (r < 0 || r >= gridSize || c < 0 || c >= gridSize) return null;
+      return { r, c };
+    }
+
+    canvas.addEventListener("pointerdown", (evt) => {
+      evt.preventDefault();
+      const cell = getCellFromPointer(evt);
+      if (!cell) return;
+      canvas.setPointerCapture(evt.pointerId);
+      isDrawing = true;
+      tryStartOrStep(cell.r, cell.c);
+    });
+
+    canvas.addEventListener("pointermove", (evt) => {
+      if (!isDrawing) return;
+      const cell = getCellFromPointer(evt);
+      if (!cell) return;
+      tryStartOrStep(cell.r, cell.c);
+    });
+
+    canvas.addEventListener("pointerup", () => { isDrawing = false; });
+    canvas.addEventListener("pointercancel", () => { isDrawing = false; });
+
+    window.addEventListener("keydown", (evt) => {
+      if (isWon) return;
+      const dirs = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+      const delta = dirs[evt.key];
+      if (!delta) return;
+      evt.preventDefault();
+      if (path.length === 0) {
+        const start = findCheckpointCoords(1);
+        tryStartOrStep(start.r, start.c);
+        return;
+      }
+      const last = path[path.length - 1];
+      tryStartOrStep(last.r + delta[0], last.c + delta[1]);
+    });
+
+    undoBtn.addEventListener("click", undoLast);
+    resetBtn.addEventListener("click", resetBoard);
+    hintBtn.addEventListener("click", triggerVisualHint);
+    shareBtn.addEventListener("click", shareScore);
+    nextLevelBtn.addEventListener("click", advanceToNextLevel);
+
+    themeBtn.addEventListener("click", () => {
+      darkMode = !darkMode;
+      saveJSON("zip_game_dark_mode", darkMode);
+      applyTheme();
+    });
+
+    soundBtn.addEventListener("click", () => {
+      soundOn = !soundOn;
+      soundBtn.textContent = soundOn ? "🔊" : "🔇";
+      soundBtn.title = soundOn ? "Sound: On" : "Sound: Off";
+    });
+
+    restartRunBtn.addEventListener("click", () => {
+      restartConfirm.classList.toggle("visible");
+    });
+    cancelRestartBtn.addEventListener("click", () => {
+      restartConfirm.classList.remove("visible");
+    });
+    confirmRestartBtn.addEventListener("click", () => {
+      loadLevelNumber(1);
+      showToast("Back to Level 1!");
+    });
+
+    window.addEventListener("resize", () => {
+      resizeCanvas();
+      resizeConfettiCanvas();
+    });
+
+    window.onload = () => {
+      refreshStreakDisplay();
+      applyTheme();
+      loadLevelNumber(levelNumber);
+      resizeConfettiCanvas();
+    };
+  </script>
+</body>
+</html>
