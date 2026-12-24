@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zip Game — Auto Level Edition</title>
+  <title>Zip Pop! — Complete Edition</title>
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
@@ -179,7 +179,7 @@
 
     .tier-track {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(7, 1fr);
       gap: 5px;
       margin-bottom: 6px;
     }
@@ -246,6 +246,28 @@
       font-weight: 900;
       color: var(--text);
       font-variant-numeric: tabular-nums;
+      transition: color 0.2s ease;
+    }
+
+    .stat-value.timer-warn {
+      color: #d97706;
+    }
+
+    .stat-value.timer-danger {
+      color: #e11d48;
+      animation: timerPulse 0.7s ease-in-out infinite;
+    }
+
+    @keyframes timerPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    .hint-btn.locked {
+      background: var(--surface);
+      color: var(--muted);
+      border-color: var(--border);
+      opacity: 0.7;
     }
 
     .board-wrap {
@@ -571,6 +593,26 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+    .intro-badge {
+      display: inline-block;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      background: var(--tier-color);
+      margin-bottom: 10px;
+    }
+
+    .intro-body {
+      margin: 6px 0 18px;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: var(--muted);
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -601,10 +643,12 @@
         <div class="tier-step"></div>
         <div class="tier-step"></div>
         <div class="tier-step"></div>
+        <div class="tier-step"></div>
+        <div class="tier-step"></div>
       </div>
       <div class="tier-meta">
         <span id="gridSizeLabel">Board: 4×4</span>
-        <span id="nextTierLabel">Next tier at Level 3</span>
+        <span id="nextTierLabel">Keep going to unlock the next tier!</span>
       </div>
     </div>
 
@@ -622,7 +666,7 @@
         <div class="stat-value" id="nextNumText">1</div>
       </div>
       <div class="stat-box">
-        <div class="stat-label">Time</div>
+        <div class="stat-label" id="timerLabel">Time</div>
         <div class="stat-value" id="timerText">00:00</div>
       </div>
     </div>
@@ -673,6 +717,33 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="timeoutModal" role="dialog" aria-modal="true" aria-labelledby="timeoutModalTitle">
+    <div class="modal-card">
+      <div class="modal-emoji">⏰</div>
+      <h2 class="modal-title" id="timeoutModalTitle">Time's Up!</h2>
+      <p class="modal-sub" id="timeoutModalSub">Level 11 &bull; Nightmare (9×9)</p>
+      <div class="modal-time-box">
+        <div class="modal-time-label">Squares Filled</div>
+        <div class="modal-time-value" id="timeoutProgressValue" style="color: #e11d48;">0 / 81</div>
+      </div>
+      <div class="win-actions">
+        <button id="retryAfterTimeoutBtn" class="primary" type="button">Try Again &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="introModal" role="dialog" aria-modal="true" aria-labelledby="introModalTitle">
+    <div class="modal-card">
+      <span class="intro-badge" id="introModalBadge">New Mechanic</span>
+      <div class="modal-emoji" id="introModalEmoji">🪨</div>
+      <h2 class="modal-title" id="introModalTitle">Rock Blocks Unlocked!</h2>
+      <p class="intro-body" id="introModalBody"></p>
+      <div class="win-actions">
+        <button id="introGotItBtn" class="primary" type="button">Got it!</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -685,85 +756,189 @@
         name: "Easy",
         emoji: "🌱",
         minLevel: 1,
-        maxLevel: 2,
+        maxLevel: 3,
         size: 4,
         color: "#10b981",
         pathColors: ["#10b981", "#06b6d4"],
         cellTint: "#d1fae5",
-        darkCellTint: "rgba(16, 185, 129, 0.25)",
-        checkpoints: 4,
-        walls: 2,
-        twisty: false
+        darkCellTint: "rgba(16, 185, 129, 0.25)"
       },
       {
         key: "medium",
         name: "Medium",
         emoji: "☀️",
-        minLevel: 3,
-        maxLevel: 4,
+        minLevel: 4,
+        maxLevel: 6,
         size: 5,
         color: "#0ea5e9",
         pathColors: ["#0ea5e9", "#6366f1"],
         cellTint: "#e0f2fe",
-        darkCellTint: "rgba(14, 165, 233, 0.26)",
-        checkpoints: 5,
-        walls: 3,
-        twisty: true
+        darkCellTint: "rgba(14, 165, 233, 0.26)"
       },
       {
         key: "hard",
         name: "Hard",
         emoji: "🔥",
-        minLevel: 5,
-        maxLevel: 6,
+        minLevel: 7,
+        maxLevel: 9,
         size: 6,
         color: "#f97316",
         pathColors: ["#ff9f1c", "#ff5c77"],
         cellTint: "#ffedd5",
-        darkCellTint: "rgba(249, 115, 22, 0.26)",
-        checkpoints: 5,
-        walls: 4,
-        twisty: true
+        darkCellTint: "rgba(249, 115, 22, 0.26)"
       },
       {
         key: "expert",
         name: "Expert",
         emoji: "💎",
-        minLevel: 7,
-        maxLevel: 8,
+        minLevel: 10,
+        maxLevel: 11,
         size: 7,
         color: "#ec4899",
         pathColors: ["#ec4899", "#8b5cf6"],
         cellTint: "#fce7f3",
-        darkCellTint: "rgba(236, 72, 153, 0.26)",
-        checkpoints: 5,
-        walls: 5,
-        twisty: true
+        darkCellTint: "rgba(236, 72, 153, 0.26)"
       },
       {
         key: "hardcore",
         name: "Hardcore",
         emoji: "👑",
-        minLevel: 9,
-        maxLevel: Infinity,
+        minLevel: 12,
+        maxLevel: 13,
         size: 8,
         color: "#e11d48",
         pathColors: ["#e11d48", "#f59e0b"],
         cellTint: "#ffe4e6",
-        darkCellTint: "rgba(225, 29, 72, 0.28)",
-        checkpoints: 4,
-        walls: 5,
-        twisty: true
+        darkCellTint: "rgba(225, 29, 72, 0.28)"
+      },
+      {
+        key: "nightmare",
+        name: "Nightmare",
+        emoji: "💀",
+        minLevel: 14,
+        maxLevel: 15,
+        size: 9,
+        color: "#7c3aed",
+        pathColors: ["#7c3aed", "#ec4899"],
+        cellTint: "#ede9fe",
+        darkCellTint: "rgba(124, 58, 237, 0.28)"
+      },
+      {
+        key: "godlike",
+        name: "Godlike",
+        emoji: "⚡",
+        minLevel: 16,
+        maxLevel: Infinity,
+        size: 10,
+        color: "#be123c",
+        pathColors: ["#be123c", "#f97316"],
+        cellTint: "#ffe4e6",
+        darkCellTint: "rgba(190, 18, 60, 0.3)"
       }
     ];
 
-    function getTierForLevel(lvlNum) {
+    // Slow-hook level-by-level difficulty curve (each level bumps challenge slightly!)
+    const LEVEL_CURVE = {
+      1:  { checkpoints: 4, walls: 1,  rockCount: 0, twisty: false, timeLimit: null, noHint: false },
+      2:  { checkpoints: 4, walls: 2,  rockCount: 0, twisty: false, timeLimit: null, noHint: false },
+      3:  { checkpoints: 4, walls: 2,  rockCount: 0, twisty: true,  timeLimit: null, noHint: false },
+      4:  { checkpoints: 5, walls: 2,  rockCount: 0, twisty: true,  timeLimit: null, noHint: false },
+      5:  { checkpoints: 5, walls: 3,  rockCount: 0, twisty: true,  timeLimit: null, noHint: false },
+      6:  { checkpoints: 4, walls: 4,  rockCount: 0, twisty: true,  timeLimit: null, noHint: false },
+      7:  { checkpoints: 5, walls: 4,  rockCount: 0, twisty: true,  timeLimit: null, noHint: false },
+      8:  { checkpoints: 4, walls: 5,  rockCount: 0, twisty: true,  timeLimit: null, noHint: false },
+      9:  { checkpoints: 4, walls: 6,  rockCount: 0, twisty: true,  timeLimit: null, noHint: false },
+      10: { checkpoints: 5, walls: 6,  rockCount: 3, twisty: true,  timeLimit: null, noHint: false },
+      11: { checkpoints: 4, walls: 8,  rockCount: 3, twisty: true,  timeLimit: null, noHint: false },
+      12: { checkpoints: 4, walls: 9,  rockCount: 4, twisty: true,  timeLimit: 135,  noHint: false },
+      13: { checkpoints: 4, walls: 11, rockCount: 4, twisty: true,  timeLimit: 120,  noHint: true  },
+      14: { checkpoints: 4, walls: 12, rockCount: 5, twisty: true,  timeLimit: 120,  noHint: true  },
+      15: { checkpoints: 4, walls: 14, rockCount: 5, twisty: true,  timeLimit: 115,  noHint: true  }
+    };
+
+    const MILESTONE_STATUS = {
+      1:  "Welcome! Drag from 1 to 4 and fill every square.",
+      3:  "Paths get twistier from here—plan your turns!",
+      4:  "☀️ Medium! Welcome to the 5×5 board.",
+      7:  "🔥 Hard! Ready for the 6×6 grid?",
+      14: "💀 Nightmare! 9×9 board, 5 rocks & tighter walls."
+    };
+
+    const MILESTONE_POPUPS = {
+      10: {
+        badge: "Level 10 • Expert",
+        color: "#ec4899",
+        emoji: "🪨",
+        title: "Rock Blocks Unlocked!",
+        body: "This board introduces <strong>3 isolated rock blocks</strong>. You can't step on them—route your path around every rock!",
+        btn: "Got it, Let's Play!"
+      },
+      12: {
+        badge: "Level 12 • Hardcore",
+        color: "#e11d48",
+        emoji: "⏱️",
+        title: "Countdown Timer ON!",
+        body: "From here on, every board has a time limit. Finish this <strong>8×8</strong> puzzle before <strong>02:15</strong> hits zero!",
+        btn: "Got it!"
+      },
+      13: {
+        badge: "Level 13 • Hardcore",
+        color: "#be123c",
+        emoji: "🔒",
+        title: "Hints Are Now Locked",
+        body: "No more yellow guide paths from Level 13 onward. Trust your logic and watch that <strong>02:00</strong> clock!",
+        btn: "Bring It On!"
+      },
+      16: {
+        badge: "Level 16 • Max Tier",
+        color: "#7c3aed",
+        emoji: "⚡",
+        title: "Welcome to Godlike!",
+        body: "<strong>10×10 board</strong>, <strong>7 isolated rocks</strong>, anti-snake walls & infinite levels. Beat the clock to climb forever!",
+        btn: "Enter Godlike Mode!"
+      }
+    };
+
+    let seenMilestones = loadJSON("zip_pop_seen_milestones", {});
+
+    function getLevelConfig(lvlNum) {
+      let baseTier = TIERS[TIERS.length - 1];
+      let index = TIERS.length - 1;
       for (let i = 0; i < TIERS.length; i++) {
         if (lvlNum >= TIERS[i].minLevel && lvlNum <= TIERS[i].maxLevel) {
-          return { tier: TIERS[i], index: i };
+          baseTier = TIERS[i];
+          index = i;
+          break;
         }
       }
-      return { tier: TIERS[TIERS.length - 1], index: TIERS.length - 1 };
+
+      if (LEVEL_CURVE[lvlNum]) {
+        return {
+          tier: { ...baseTier, ...LEVEL_CURVE[lvlNum] },
+          index
+        };
+      }
+
+      // Level 16+ (Godlike infinite): gradually bump walls 16 -> 20 & tighten timer 02:30 -> 01:45
+      const step = Math.max(0, lvlNum - 16);
+      const dynamicWalls = Math.min(20, 16 + step);
+      const dynamicTime = Math.max(105, 150 - Math.floor(step / 2) * 5);
+      return {
+        tier: {
+          ...baseTier,
+          checkpoints: 4,
+          walls: dynamicWalls,
+          rockCount: 7,
+          twisty: true,
+          timeLimit: dynamicTime,
+          noHint: true
+        },
+        index
+      };
+    }
+
+    function getTierForLevel(lvlNum) {
+      return getLevelConfig(lvlNum);
     }
 
     // =====================================================
@@ -831,80 +1006,66 @@
       return turns;
     }
 
-    function generateSingleHamiltonianPath(size, twisty) {
-      const total = size * size;
-      const visited = Array.from({ length: size }, () => Array(size).fill(false));
+    function generateBackbitePath(size) {
+      const pathArr = buildSnakeFallback(size);
       const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-      const result = [];
-      let steps = 0;
-      const MAX_STEPS = 45000;
+      const iterations = size * size * 20;
 
-      const candidates = [];
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          const parityOk = size % 2 === 0 || (r + c) % 2 === 0;
-          if (!parityOk) continue;
-          // On twisty tiers, strongly prefer starting in the interior instead of corners!
-          const isInterior = r > 0 && r < size - 1 && c > 0 && c < size - 1;
-          if (twisty && isInterior) {
-            candidates.push([r, c], [r, c], [r, c]);
-          } else {
-            candidates.push([r, c]);
-          }
-        }
+      // Fast lookup map: "r,c" -> index in pathArr
+      const posIndex = new Int32Array(size * size);
+      for (let i = 0; i < pathArr.length; i++) {
+        posIndex[pathArr[i][0] * size + pathArr[i][1]] = i;
       }
-      const [startR, startC] = candidates[Math.floor(Math.random() * candidates.length)];
 
-      function countOnward(r, c) {
-        let cnt = 0;
+      for (let step = 0; step < iterations; step++) {
+        const useEnd = Math.random() < 0.5;
+        const endIdx = useEnd ? pathArr.length - 1 : 0;
+        const [er, ec] = pathArr[endIdx];
+
+        // Collect valid orthogonal neighbors not directly adjacent in the path
+        const candidates = [];
         for (const [dr, dc] of dirs) {
-          const nr = r + dr;
-          const nc = c + dc;
-          if (nr >= 0 && nr < size && nc >= 0 && nc < size && !visited[nr][nc]) cnt++;
+          const nr = er + dr;
+          const nc = ec + dc;
+          if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+          const nIdx = posIndex[nr * size + nc];
+          if (Math.abs(nIdx - endIdx) <= 1) continue;
+          candidates.push(nIdx);
         }
-        return cnt;
+        if (candidates.length === 0) continue;
+
+        const targetIdx = candidates[Math.floor(Math.random() * candidates.length)];
+
+        // Reverse the sub-segment to "backbite" into a brand new valid Hamiltonian path
+        let lo, hi;
+        if (useEnd) {
+          lo = targetIdx + 1;
+          hi = pathArr.length - 1;
+        } else {
+          lo = 0;
+          hi = targetIdx - 1;
+        }
+        while (lo < hi) {
+          const tmp = pathArr[lo];
+          pathArr[lo] = pathArr[hi];
+          pathArr[hi] = tmp;
+          posIndex[pathArr[lo][0] * size + pathArr[lo][1]] = lo;
+          posIndex[pathArr[hi][0] * size + pathArr[hi][1]] = hi;
+          lo++;
+          hi--;
+        }
       }
 
-      function dfs(r, c, prevDr, prevDc) {
-        steps++;
-        if (steps > MAX_STEPS) return false;
-        visited[r][c] = true;
-        result.push([r, c]);
-        if (result.length === total) return true;
-
-        const neighbors = [];
-        for (const [dr, dc] of dirs) {
-          const nr = r + dr;
-          const nc = c + dc;
-          if (nr >= 0 && nr < size && nc >= 0 && nc < size && !visited[nr][nc]) {
-            const deg = countOnward(nr, nc);
-            const isTurn = (prevDr !== 0 || prevDc !== 0) && (dr !== prevDr || dc !== prevDc);
-            // Lower score is tried first: dead-end avoidance (deg) + prefer 90-degree turns when twisty!
-            const score = deg * 2 - (twisty && isTurn ? 1.1 : 0) + Math.random() * (twisty ? 0.9 : 0.25);
-            neighbors.push({ nr, nc, dr, dc, score });
-          }
-        }
-        neighbors.sort((a, b) => a.score - b.score);
-
-        for (const n of neighbors) {
-          if (dfs(n.nr, n.nc, n.dr, n.dc)) return true;
-        }
-        visited[r][c] = false;
-        result.pop();
-        return false;
-      }
-
-      const found = dfs(startR, startC, 0, 0);
-      return found ? transformPath(result, size) : buildSnakeFallback(size);
+      return transformPath(pathArr, size);
     }
 
     function generateHamiltonianPath(size, twisty = false) {
-      if (!twisty) return generateSingleHamiltonianPath(size, false);
+      if (!twisty) return generateBackbitePath(size);
+      // Sample 3 backbite paths and pick the one with the most 90-degree turns
       let best = null;
       let bestTurns = -1;
-      const attempts = 4;
-      for (let i = 0; i < attempts; i++) {
-        const candidate = generateSingleHamiltonianPath(size, true);
+      for (let i = 0; i < 3; i++) {
+        const candidate = generateBackbitePath(size);
         const turns = countTurns(candidate);
         if (turns > bestTurns) {
           bestTurns = turns;
@@ -914,7 +1075,7 @@
       return best;
     }
 
-    function generateWallsFromSolution(solution, size, count) {
+    function generateAntiSnakeWalls(solution, size, count, blockedSet) {
       const solutionEdges = new Set();
       for (let i = 0; i < solution.length - 1; i++) {
         solutionEdges.add(
@@ -925,59 +1086,207 @@
         );
       }
 
-      const candidates = [];
+      const center = (size - 1) / 2;
+      const scored = [];
       for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++) {
-          if (r + 1 < size) {
-            const k = wallKey({ r, c }, { r: r + 1, c });
-            if (!solutionEdges.has(k)) candidates.push(k);
-          }
-          if (c + 1 < size) {
-            const k = wallKey({ r, c }, { r, c: c + 1 });
-            if (!solutionEdges.has(k)) candidates.push(k);
+          if (blockedSet.has(`${r},${c}`)) continue;
+          const neighbors = [
+            { r: r + 1, c, isHorizWall: true },
+            { r, c: c + 1, isHorizWall: false }
+          ];
+          for (const nb of neighbors) {
+            if (nb.r >= size || nb.c >= size) continue;
+            if (blockedSet.has(`${nb.r},${nb.c}`)) continue;
+            const k = wallKey({ r, c }, { r: nb.r, c: nb.c });
+            if (solutionEdges.has(k)) continue;
+
+            // Prioritize interior edges that break long straight horizontal/vertical snake corridors
+            const midR = (r + nb.r) / 2;
+            const midC = (c + nb.c) / 2;
+            const distFromCenter = Math.abs(midR - center) + Math.abs(midC - center);
+            const interiorBonus = (r > 0 && r < size - 1 && c > 0 && c < size - 1) ? 3.0 : 0;
+            const score = interiorBonus - distFromCenter * 0.45 + Math.random() * 1.4;
+            scored.push({ key: k, isHorizWall: nb.isHorizWall, score });
           }
         }
       }
-      shuffleArray(candidates);
-      return candidates.slice(0, count);
+
+      scored.sort((a, b) => b.score - a.score);
+
+      // Balance horizontal & vertical walls so BOTH row-snaking and column-snaking are shredded
+      const picked = [];
+      const horiz = scored.filter((e) => e.isHorizWall);
+      const vert = scored.filter((e) => !e.isHorizWall);
+      let hi = 0, vi = 0;
+      while (picked.length < count && (hi < horiz.length || vi < vert.length)) {
+        if (picked.length % 2 === 0 && hi < horiz.length) {
+          picked.push(horiz[hi++].key);
+        } else if (vi < vert.length) {
+          picked.push(vert[vi++].key);
+        } else if (hi < horiz.length) {
+          picked.push(horiz[hi++].key);
+        }
+      }
+      return picked;
+    }
+
+    function generateScatteredRockPuzzle(size, rockCount) {
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+      for (let attempt = 0; attempt < 60; attempt++) {
+        // Pick isolated interior rock blocks (Manhattan distance >= 2 so none touch!)
+        const cands = [];
+        for (let r = 1; r < size - 1; r++) {
+          for (let c = 1; c < size - 1; c++) {
+            cands.push([r, c]);
+          }
+        }
+        shuffleArray(cands);
+
+        const rocks = [];
+        for (const [r, c] of cands) {
+          if (rocks.every(([rr, cc]) => Math.abs(r - rr) + Math.abs(c - cc) >= 2)) {
+            rocks.push([r, c]);
+            if (rocks.length === rockCount) break;
+          }
+        }
+        if (rocks.length < rockCount) continue;
+
+        const blockedSet = new Set(rocks.map(([r, c]) => `${r},${c}`));
+
+        // Checkerboard parity check: |black - white| must be <= 1 for a Hamiltonian path to exist
+        let blacks = 0;
+        let whites = 0;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (blockedSet.has(`${r},${c}`)) continue;
+            if ((r + c) % 2 === 0) blacks++;
+            else whites++;
+          }
+        }
+        if (Math.abs(blacks - whites) > 1) continue;
+        const neededParity = blacks > whites ? 0 : (whites > blacks ? 1 : null);
+
+        const playableTotal = size * size - blockedSet.size;
+        const starts = [];
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (blockedSet.has(`${r},${c}`)) continue;
+            if (neededParity === null || (r + c) % 2 === neededParity) {
+              starts.push([r, c]);
+            }
+          }
+        }
+        shuffleArray(starts);
+
+        for (let sIdx = 0; sIdx < Math.min(3, starts.length); sIdx++) {
+          const [sr, sc] = starts[sIdx];
+          const visited = Array.from({ length: size }, (_, r) =>
+            Array.from({ length: size }, (__, c) => blockedSet.has(`${r},${c}`))
+          );
+          const result = [];
+          let steps = 0;
+          const MAX_STEPS = 14000;
+
+          function countOnward(r, c) {
+            let cnt = 0;
+            for (const [dr, dc] of dirs) {
+              const nr = r + dr;
+              const nc = c + dc;
+              if (nr >= 0 && nr < size && nc >= 0 && nc < size && !visited[nr][nc]) cnt++;
+            }
+            return cnt;
+          }
+
+          function dfs(r, c) {
+            steps++;
+            if (steps > MAX_STEPS) return false;
+            visited[r][c] = true;
+            result.push([r, c]);
+            if (result.length === playableTotal) return true;
+
+            const nbs = [];
+            for (const [dr, dc] of dirs) {
+              const nr = r + dr;
+              const nc = c + dc;
+              if (nr >= 0 && nr < size && nc >= 0 && nc < size && !visited[nr][nc]) {
+                nbs.push({ nr, nc, score: countOnward(nr, nc) + Math.random() * 0.65 });
+              }
+            }
+            nbs.sort((a, b) => a.score - b.score);
+
+            for (const nb of nbs) {
+              if (dfs(nb.nr, nb.nc)) return true;
+            }
+            visited[r][c] = false;
+            result.pop();
+            return false;
+          }
+
+          if (dfs(sr, sc)) {
+            return { solution: result, blockedSet };
+          }
+        }
+      }
+
+      // Ultra-rare fallback: carve endpoints from backbite path so puzzle is always 100% playable
+      const fp = generateBackbitePath(size);
+      const kStart = Math.ceil(rockCount / 2);
+      const kEnd = rockCount - kStart;
+      const blockedSet = new Set();
+      for (let i = 0; i < kStart; i++) blockedSet.add(`${fp[i][0]},${fp[i][1]}`);
+      for (let i = fp.length - kEnd; i < fp.length; i++) blockedSet.add(`${fp[i][0]},${fp[i][1]}`);
+      return { solution: fp.slice(kStart, fp.length - kEnd), blockedSet };
     }
 
     function createPuzzleForLevel(lvlNum) {
       const { tier, index } = getTierForLevel(lvlNum);
       const size = tier.size;
       const total = size * size;
-      const solution = generateHamiltonianPath(size, Boolean(tier.twisty));
-      const numCheckpoints = Math.min(tier.checkpoints, total - 1);
+      let solution;
+      let blockedSet;
+      if (tier.rockCount && tier.rockCount > 0) {
+        const res = generateScatteredRockPuzzle(size, tier.rockCount);
+        solution = res.solution;
+        blockedSet = res.blockedSet;
+      } else {
+        solution = generateHamiltonianPath(size, Boolean(tier.twisty));
+        blockedSet = new Set();
+      }
+      const playableTotal = solution.length;
+      const numCheckpoints = Math.min(tier.checkpoints, playableTotal - 1);
       const checkpoints = {};
 
       const indices = [0];
       const maxJitter = tier.twisty ? 4 : 1;
       for (let i = 1; i < numCheckpoints - 1; i++) {
-        const ideal = Math.round((i * (total - 1)) / (numCheckpoints - 1));
+        const ideal = Math.round((i * (playableTotal - 1)) / (numCheckpoints - 1));
         const jitter = Math.floor(Math.random() * (maxJitter * 2 + 1)) - maxJitter;
         const prev = indices[indices.length - 1];
         const minGap = tier.twisty ? 4 : 2;
         const remaining = numCheckpoints - 1 - i;
-        const idx = Math.max(prev + minGap, Math.min(total - 1 - remaining * 2, ideal + jitter));
+        const idx = Math.max(prev + minGap, Math.min(playableTotal - 1 - remaining * 2, ideal + jitter));
         indices.push(idx);
       }
-      indices.push(total - 1);
+      indices.push(playableTotal - 1);
 
       indices.forEach((solIdx, numIdx) => {
         const [r, c] = solution[solIdx];
         checkpoints[`${r},${c}`] = numIdx + 1;
       });
 
-      // Keep walls strategic & sparse on harder tiers so corridors don't accidentally give away the answer!
-      const walls = generateWallsFromSolution(solution, size, tier.walls);
+      const walls = generateAntiSnakeWalls(solution, size, tier.walls, blockedSet);
 
       return {
         levelNumber: lvlNum,
         tier,
         tierIndex: index,
         size,
+        totalPlayable: playableTotal,
         maxNum: numCheckpoints,
         checkpoints,
+        blocked: Array.from(blockedSet),
         walls,
         solution
       };
@@ -996,11 +1305,14 @@
     let maxNum = 4;
     let checkpoints = {};
     let currentWalls = new Set();
+    let currentBlocked = new Set();
     let currentSolution = [];
 
     let path = [];
     let isDrawing = false;
     let isWon = false;
+    let isTimedOut = false;
+    let remainingSeconds = 0;
     let usedHintThisRound = false;
     let soundOn = true;
     let showHintPulse = false;
@@ -1055,6 +1367,17 @@
     const progressText = document.getElementById("progressText");
     const nextNumText = document.getElementById("nextNumText");
     const timerText = document.getElementById("timerText");
+    const timerLabel = document.getElementById("timerLabel");
+    const timeoutModal = document.getElementById("timeoutModal");
+    const timeoutModalSub = document.getElementById("timeoutModalSub");
+    const timeoutProgressValue = document.getElementById("timeoutProgressValue");
+    const retryAfterTimeoutBtn = document.getElementById("retryAfterTimeoutBtn");
+    const introModal = document.getElementById("introModal");
+    const introModalBadge = document.getElementById("introModalBadge");
+    const introModalEmoji = document.getElementById("introModalEmoji");
+    const introModalTitle = document.getElementById("introModalTitle");
+    const introModalBody = document.getElementById("introModalBody");
+    const introGotItBtn = document.getElementById("introGotItBtn");
     const bestTimeLabel = document.getElementById("bestTimeLabel");
     const streakPill = document.getElementById("streakPill");
     const statusMsg = document.getElementById("statusMsg");
@@ -1133,13 +1456,47 @@
       drawBoard();
     }
 
+    function updateTimerDisplay() {
+      timerText.classList.remove("timer-warn", "timer-danger");
+      if (currentTier.timeLimit) {
+        timerLabel.textContent = "Time Left";
+        remainingSeconds = Math.max(0, currentTier.timeLimit - elapsedSeconds);
+        timerText.textContent = formatTime(remainingSeconds);
+        if (remainingSeconds <= 10) timerText.classList.add("timer-danger");
+        else if (remainingSeconds <= 30) timerText.classList.add("timer-warn");
+      } else {
+        timerLabel.textContent = "Time";
+        timerText.textContent = formatTime(elapsedSeconds);
+      }
+    }
+
+    function triggerTimeout() {
+      if (isWon || isTimedOut) return;
+      isTimedOut = true;
+      isDrawing = false;
+      stopTimer();
+      remainingSeconds = 0;
+      timerText.textContent = "00:00";
+      timerText.classList.remove("timer-warn");
+      timerText.classList.add("timer-danger");
+      playTone(160, 0.25, "sawtooth", 0.06);
+      setTimeout(() => playTone(120, 0.35, "sawtooth", 0.06), 160);
+      setStatus("Time's up! Give it another shot.", "warn");
+      timeoutModalSub.textContent = `Level ${levelNumber} • ${currentTier.emoji} ${currentTier.name} (${gridSize}×${gridSize})`;
+      timeoutProgressValue.textContent = `${path.length} / ${totalCells}`;
+      timeoutModal.classList.add("visible");
+    }
+
     function startTimer() {
       if (timerInterval !== null) return;
       startTimestamp = Date.now() - elapsedSeconds * 1000;
       timerInterval = setInterval(() => {
         elapsedSeconds = Math.floor((Date.now() - startTimestamp) / 1000);
-        timerText.textContent = formatTime(elapsedSeconds);
-      }, 250);
+        updateTimerDisplay();
+        if (currentTier.timeLimit && elapsedSeconds >= currentTier.timeLimit) {
+          triggerTimeout();
+        }
+      }, 200);
     }
 
     function stopTimer() {
@@ -1149,7 +1506,7 @@
       }
       if (startTimestamp !== null) {
         elapsedSeconds = Math.floor((Date.now() - startTimestamp) / 1000);
-        timerText.textContent = formatTime(elapsedSeconds);
+        updateTimerDisplay();
       }
     }
 
@@ -1157,7 +1514,8 @@
       stopTimer();
       startTimestamp = null;
       elapsedSeconds = 0;
-      timerText.textContent = "00:00";
+      remainingSeconds = currentTier.timeLimit || 0;
+      updateTimerDisplay();
     }
 
 
@@ -1257,7 +1615,8 @@
       currentPuzzle = createPuzzleForLevel(levelNumber);
       currentTier = currentPuzzle.tier;
       gridSize = currentPuzzle.size;
-      totalCells = gridSize * gridSize;
+      currentBlocked = new Set(currentPuzzle.blocked || []);
+      totalCells = currentPuzzle.totalPlayable || (gridSize * gridSize - currentBlocked.size);
       maxNum = currentPuzzle.maxNum;
       checkpoints = currentPuzzle.checkpoints;
       currentWalls = new Set(currentPuzzle.walls);
@@ -1266,11 +1625,14 @@
       path = [];
       isDrawing = false;
       isWon = false;
+      isTimedOut = false;
       usedHintThisRound = false;
       showHintPulse = false;
       hintOverlay = null;
       resetTimer();
       winModal.classList.remove("visible");
+      timeoutModal.classList.remove("visible");
+      introModal.classList.remove("visible");
       restartConfirm.classList.remove("visible");
 
       document.documentElement.style.setProperty("--tier-color", currentTier.color);
@@ -1287,14 +1649,46 @@
 
       const nextTier = TIERS[currentPuzzle.tierIndex + 1];
       if (nextTier) {
-        nextTierLabel.textContent = `Next: ${nextTier.name} (${nextTier.size}×${nextTier.size}) at Lv ${nextTier.minLevel}`;
+        nextTierLabel.textContent = "Keep going to unlock the next tier!";
       } else {
         nextTierLabel.textContent = "Max Tier Reached! Keep going!";
       }
 
-      subtitleText.innerHTML = `Connect <strong>1</strong> to <strong>${maxNum}</strong> in order, fill all <strong>${totalCells} squares</strong>, and avoid the <strong>walls</strong>!`;
+      const modeTag = currentTier.timeLimit
+        ? ` • <strong>${formatTime(currentTier.timeLimit)} limit</strong> • <strong>No hints</strong>`
+        : "";
+      subtitleText.innerHTML = `Connect <strong>1</strong> to <strong>${maxNum}</strong> in order, fill all <strong>${totalCells} squares</strong>, skip <strong>rock blocks</strong>, and avoid <strong>walls</strong>${modeTag}!`;
 
-      setStatus("Tap and drag from number 1 to start!");
+      if (currentTier.noHint) {
+        hintBtn.disabled = true;
+        hintBtn.classList.add("locked");
+        hintBtn.textContent = "🔒 No Hint";
+        hintBtn.title = "Hints are disabled on this level";
+      } else {
+        hintBtn.disabled = false;
+        hintBtn.classList.remove("locked");
+        hintBtn.textContent = "? Hint";
+        hintBtn.title = "Show visual hint";
+      }
+
+      if (MILESTONE_STATUS[levelNumber]) {
+        setStatus(MILESTONE_STATUS[levelNumber], levelNumber >= 10 ? "warn" : "");
+      } else {
+        setStatus("Tap and drag from number 1 to start!");
+      }
+
+      const pop = MILESTONE_POPUPS[levelNumber];
+      if (pop && !seenMilestones[levelNumber]) {
+        introModalBadge.textContent = pop.badge;
+        introModalBadge.style.background = pop.color;
+        introModalEmoji.textContent = pop.emoji;
+        introModalTitle.textContent = pop.title;
+        introModalBody.innerHTML = pop.body;
+        introGotItBtn.textContent = pop.btn;
+        introModal.classList.add("visible");
+        seenMilestones[levelNumber] = true;
+        saveJSON("zip_pop_seen_milestones", seenMilestones);
+      }
       updateUI();
       resizeCanvas();
     }
@@ -1355,7 +1749,11 @@
     // 8. VISUAL HINT
     // =====================================================
     function triggerVisualHint() {
-      if (isWon) return;
+      if (isWon || isTimedOut) return;
+      if (currentTier.noHint) {
+        showToast("Hints are locked on " + currentTier.name + "!");
+        return;
+      }
       usedHintThisRound = true;
 
       let matchLen = 0;
@@ -1395,13 +1793,14 @@
     // 9. GAMEPLAY LOGIC
     // =====================================================
     function tryStartOrStep(r, c) {
-      if (isWon) return;
+      if (isWon || isTimedOut || introModal.classList.contains("visible")) return;
       if (r < 0 || r >= gridSize || c < 0 || c >= gridSize) return;
 
       showHintPulse = false;
       hintOverlay = null;
 
       if (path.length === 0) {
+        if (currentBlocked.has(`${r},${c}`)) return;
         if (getCheckpoint(r, c) === 1) {
           path.push({ r, c });
           startTimer();
@@ -1433,6 +1832,12 @@
 
       const last = path[lastIdx];
       if (!isAdjacent(last, { r, c })) return;
+
+      if (currentBlocked.has(`${r},${c}`)) {
+        playTone(110, 0.09, "square", 0.04);
+        setStatus("Blocked rock! Go around it.", "warn");
+        return;
+      }
 
       if (hasWallBetween(last, { r, c })) {
         playTone(135, 0.09, "square", 0.04);
@@ -1510,7 +1915,7 @@
     }
 
     function undoLast() {
-      if (isWon || path.length === 0) return;
+      if (isWon || isTimedOut || path.length === 0) return;
       hintOverlay = null;
       path.pop();
       playTone(260, 0.05, "sine", 0.04);
@@ -1528,11 +1933,13 @@
       path = [];
       isDrawing = false;
       isWon = false;
+      isTimedOut = false;
       usedHintThisRound = false;
       showHintPulse = false;
       hintOverlay = null;
       resetTimer();
       winModal.classList.remove("visible");
+      timeoutModal.classList.remove("visible");
       playTone(300, 0.05, "triangle", 0.05);
       setStatus("Tap and drag from number 1 to start!");
       updateUI();
@@ -1540,7 +1947,7 @@
     }
 
     function shareScore() {
-      const hintLine = usedHintThisRound ? "💡 Used hint" : "✨ No hints";
+      const hintLine = currentTier.noHint ? "🔒 No-Hint Mode" : (usedHintThisRound ? "💡 Used hint" : "✨ No hints");
       const summary = [
         `🧩 Zip Pop! — Level ${levelNumber} (${currentTier.emoji} ${currentTier.name} • ${gridSize}×${gridSize})`,
         `⏱️ Time: ${formatTime(elapsedSeconds)}`,
@@ -1633,7 +2040,7 @@
     function drawBoard() {
       ctx.clearRect(0, 0, boardPx, boardPx);
 
-      const pad = Math.max(2, cellSize * 0.055);
+      const pad = Math.max(1.5, cellSize * 0.05);
       const cellBg = darkMode ? "#2d2052" : "#ffffff";
       const cellBgPath = darkMode ? currentTier.darkCellTint : currentTier.cellTint;
       const cellStroke = darkMode ? "#433170" : "#f4e1cb";
@@ -1646,12 +2053,35 @@
           const size = cellSize - pad * 2;
           const inPath = findInPath(r, c) !== -1;
 
+          const isBlocked = currentBlocked.has(`${r},${c}`);
           drawRoundedRect(x, y, size, size, Math.max(4, size * 0.18));
-          ctx.fillStyle = inPath ? cellBgPath : cellBg;
-          ctx.fill();
-          ctx.lineWidth = inPath ? 2 : 1.5;
-          ctx.strokeStyle = inPath ? cellStrokePath : cellStroke;
-          ctx.stroke();
+          if (isBlocked) {
+            ctx.fillStyle = darkMode ? "#0f172a" : "#334155";
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = darkMode ? "#475569" : "#1e293b";
+            ctx.stroke();
+
+            // Subtle cross-hatch stone mark
+            const m = size * 0.28;
+            ctx.save();
+            ctx.strokeStyle = darkMode ? "rgba(148, 163, 184, 0.45)" : "rgba(255, 255, 255, 0.38)";
+            ctx.lineWidth = Math.max(1.5, size * 0.08);
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(x + m, y + m);
+            ctx.lineTo(x + size - m, y + size - m);
+            ctx.moveTo(x + size - m, y + m);
+            ctx.lineTo(x + m, y + size - m);
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            ctx.fillStyle = inPath ? cellBgPath : cellBg;
+            ctx.fill();
+            ctx.lineWidth = inPath ? 2 : 1.5;
+            ctx.strokeStyle = inPath ? cellStrokePath : cellStroke;
+            ctx.stroke();
+          }
         }
       }
 
@@ -1775,7 +2205,7 @@
         ctx.stroke();
 
         ctx.fillStyle = "#ffffff";
-        ctx.font = `900 ${Math.round(cellSize * 0.3)}px Inter, system-ui, sans-serif`;
+        ctx.font = `900 ${Math.max(11, Math.round(cellSize * 0.34))}px Inter, system-ui, sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(String(num), pt.x, pt.y + 1);
@@ -1815,7 +2245,7 @@
     canvas.addEventListener("pointercancel", () => { isDrawing = false; });
 
     window.addEventListener("keydown", (evt) => {
-      if (isWon) return;
+      if (isWon || isTimedOut) return;
       const dirs = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
       const delta = dirs[evt.key];
       if (!delta) return;
@@ -1834,6 +2264,10 @@
     hintBtn.addEventListener("click", triggerVisualHint);
     shareBtn.addEventListener("click", shareScore);
     nextLevelBtn.addEventListener("click", advanceToNextLevel);
+    retryAfterTimeoutBtn.addEventListener("click", resetBoard);
+    introGotItBtn.addEventListener("click", () => {
+      introModal.classList.remove("visible");
+    });
 
     themeBtn.addEventListener("click", () => {
       darkMode = !darkMode;
@@ -1854,6 +2288,8 @@
       restartConfirm.classList.remove("visible");
     });
     confirmRestartBtn.addEventListener("click", () => {
+      seenMilestones = {};
+      saveJSON("zip_pop_seen_milestones", seenMilestones);
       loadLevelNumber(1);
       showToast("Back to Level 1!");
     });

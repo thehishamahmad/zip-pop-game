@@ -2,14 +2,28 @@
 
 A colorful, single-file path-connecting puzzle game inspired by Zip. Built with plain HTML, CSS, and JavaScript (`<canvas>`), with zero external dependencies.
 
-## Features
+## Slow-Hook Difficulty Progression
 
-- **Automatic Level Progression:** Starts at **Easy (4×4)** and scales automatically through **Medium (5×5)**, **Hard (6×6)**, **Expert (7×7)**, and **Hardcore (8×8)**.
-- **Challenging Twisty Puzzles:** Fewer checkpoints and sparse strategic walls on harder tiers, plus a turn-biased Hamiltonian path generator so higher levels feel genuinely tricky.
-- **Victory Modal & Timer:** Displays your completion time (and new tier best) when you finish a board, advancing only when you tap **OK, Next Challenge →**.
-- **Visual Hints, Undo & Reset:** Step-back dragging, keyboard arrow keys, sound effects toggle, and a dashed yellow hint path.
-- **Light & Dark Themes:** Playful bright gradient theme and neon-berry dark mode, saved automatically in `localStorage`.
-- **Daily Streak & Share Score:** Tracks consecutive days played, celebrates wins with confetti, and copies a shareable score summary.
+Every single level steps up the challenge smoothly so new players get hooked quickly and veterans hit a deep endgame:
+
+| Level | Tier | Board | Checkpoints | Walls | Isolated Rocks | Timer & Hints |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 🌱 Easy | 4×4 | 4 | 1 | — | Relaxed intro |
+| 2 | 🌱 Easy | 4×4 | 4 | 2 | — | Relaxed |
+| 3 | 🌱 Easy | 4×4 | 4 | 2 | — | Backbite paths start |
+| 4 | ☀️ Medium | 5×5 | 5 | 2 | — | Hints ON |
+| 5 | ☀️ Medium | 5×5 | 5 | 3 | — | Hints ON |
+| 6 | ☀️ Medium | 5×5 | 4 | 4 | — | Hints ON |
+| 7 | 🔥 Hard | 6×6 | 5 | 4 | — | Hints ON |
+| 8 | 🔥 Hard | 6×6 | 4 | 5 | — | Hints ON |
+| 9 | 🔥 Hard | 6×6 | 4 | 6 | — | Hints ON |
+| 10 | 💎 Expert | 7×7 | 5 | 6 | 3 (new!) | Hints ON |
+| 11 | 💎 Expert | 7×7 | 4 | 8 | 3 | Hints ON |
+| 12 | 👑 Hardcore | 8×8 | 4 | 9 | 4 | 02:15 countdown |
+| 13 | 👑 Hardcore | 8×8 | 4 | 11 | 4 | 02:00 countdown & No Hint |
+| 14 | 💀 Nightmare | 9×9 | 4 | 12 | 5 | 02:00 countdown & No Hint |
+| 15 | 💀 Nightmare | 9×9 | 4 | 14 | 5 | 01:55 countdown & No Hint |
+| 16+ (∞) | ⚡ Godlike | 10×10 | 4 | 16 → 20 | 7 | 02:30 → 01:45 & No Hint |
 
 ## Play Locally
 
